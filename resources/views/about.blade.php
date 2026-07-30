@@ -18,9 +18,17 @@
     @endif
 
     <h2>Subjects</h2>
-    @foreach($subjects as $subject)
+    <ul>
+        @forelse($subjects as $subject)
+
+    <li>{{ $subject }}</li>
     
-    <li>{{ $subject }}</li>    
-    @endforeach
+    @empty
+
+    <li>No subjects found.</li>
+    
+    @endforelse
+
+</ul>
 </body>
 </html>
