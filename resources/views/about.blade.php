@@ -1,34 +1,33 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>About</title>
-</head>
-<body>
+@extends('layouts.app')
 
-    <h1>Welcome {{ $name }}</h1>
+@section('content')
 
-    <p>City: {{ $city }}</p>
+<h1>Welcome {{ $name }}</h1>
 
-    <p>University: {{ $university }}</p>
+<p>City: {{ $city }}</p>
 
-    @if($isStudent)
-        <p>You are a student.</p>
-    @else
-        <p>You are not a student.</p>
-    @endif
+<p>University: {{ $university }}</p>
 
-    <h2>Subjects</h2>
-    <ul>
-        @forelse($subjects as $subject)
+@if($isStudent)
+    <p>You are a student.</p>
+@else
+    <p>You are not a student.</p>
+@endif
+
+<h2>Subjects</h2>
+
+<ul>
+
+@forelse($subjects as $subject)
 
     <li>{{ $subject }}</li>
-    
-    @empty
+
+@empty
 
     <li>No subjects found.</li>
-    
-    @endforelse
+
+@endforelse
 
 </ul>
-</body>
-</html>
+
+@endsection

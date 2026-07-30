@@ -14,7 +14,7 @@ class HomeController extends Controller
     $isStudent = true;
     $grade = "A";
 
-    $subjects = [
+     $subjects = [
         "Software Engineering",
         "Database",
         "Web Development",
