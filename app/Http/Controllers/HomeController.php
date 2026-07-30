@@ -7,9 +7,27 @@ use Illuminate\Http\Request;
 class HomeController extends Controller
 {
     public function about()
-    {
-        $name = "Renad";
+{
+    $name = "Renad";
+    $city = "Sakaka";
+    $university = "Al-Jouf University";
+    $isStudent = true;
+    $grade = "A";
 
-        return view('about', compact('name'));
-    }
+    $subjects = [
+        "Software Engineering",
+        "Database",
+        "Web Development",
+        "Artificial Intelligence"
+    ];
+
+    return view('about', compact(
+        'name',
+        'city',
+        'university',
+        'isStudent',
+        'grade',
+        'subjects'
+    ));
+}
 }
