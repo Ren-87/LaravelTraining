@@ -19,9 +19,7 @@ class CategoryFactory extends Factory
     public function definition(): array
     {
     return [
-        'user_id' => User::factory(),
         'name' => fake()->word(),
-        'description' => fake()->sentence(),
     ];
     }
 }
