@@ -9,11 +9,11 @@
 
 <form action="{{ route('tasks.store') }}" method="POST">
 
-@csrf
+    @csrf
 
-<input type="text" name="task" placeholder="Task name">
+    <input type="text" name="task" placeholder="Task name" required>
 
-<button type="submit">Save</button>
+    <button type="submit">Save</button>
 
 </form>
 

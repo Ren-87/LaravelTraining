@@ -7,7 +7,11 @@
 
 <h1>Task Details</h1>
 
-<p>{{ $task }}</p>
+<p>{{ $task->title }}</p>
+
+<p>Status:
+    {{ $task->completed ? 'Completed' : 'Pending' }}
+</p>
 
 <a href="{{ route('tasks.index') }}">Back</a>
 

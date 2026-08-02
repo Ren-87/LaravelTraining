@@ -11,20 +11,20 @@
 
 <hr>
 
-@if(count($tasks))
+@if($tasks->count())
 
 <ul>
 @foreach($tasks as $task)
 
 <li>
 
-{{ $task }}
+{{ $task->title }}
 
-<a href="{{ route('tasks.show',$loop->index) }}">Show</a>
+<a href="{{ route('tasks.show', $task->id) }}">Show</a>
 
-<a href="{{ route('tasks.edit',$loop->index) }}">Edit</a>
+<a href="{{ route('tasks.edit', $task->id) }}">Edit</a>
 
-<form action="{{ route('tasks.destroy',$loop->index) }}" method="POST" style="display:inline;">
+<form action="{{ route('tasks.destroy', $task->id) }}" method="POST" style="display:inline;">
 @csrf
 @method('DELETE')
 <button type="submit">Delete</button>

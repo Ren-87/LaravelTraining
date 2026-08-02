@@ -7,14 +7,14 @@
 
 <h1>Edit Task</h1>
 
-<form action="{{ route('tasks.update',$id) }}" method="POST">
+<form action="{{ route('tasks.update', $task->id) }}" method="POST">
 
-@csrf
-@method('PUT')
+    @csrf
+    @method('PUT')
 
-<input type="text" name="task" value="{{ $task }}">
+    <input type="text" name="task" value="{{ $task->title }}" required>
 
-<button type="submit">Update</button>
+    <button type="submit">Update</button>
 
 </form>
 

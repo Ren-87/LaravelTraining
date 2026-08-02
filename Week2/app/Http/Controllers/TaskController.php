@@ -2,72 +2,66 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Task;
 use Illuminate\Http\Request;
 
 class TaskController extends Controller
 {
     public function index()
     {
-        $tasks = session()->get('tasks', []);
+    $tasks = Task::all();
 
-        return view('tasks.index', compact('tasks'));
+    return view('tasks.index', compact('tasks'));
     }
 
     public function create()
     {
         return view('tasks.create');
     }
-
+    
     public function store(Request $request)
     {
-        $tasks = session()->get('tasks', []);
+    Task::create([
+        'user_id' => 1,
+        'category_id' => 1,
+        'title' => $request->task,
+        'completed' => false,
+    ]);
 
-        $tasks[] = $request->task;
-
-        session()->put('tasks', $tasks);
-
-        return redirect()->route('tasks.index');
+    return redirect()->route('tasks.index');
     }
 
     public function show(string $id)
     {
-        $tasks = session()->get('tasks', []);
+    $task = Task::findOrFail($id);
 
-        return view('tasks.show', [
-            'task' => $tasks[$id],
-            'id' => $id
-        ]);
+    return view('tasks.show', compact('task'));
     }
 
     public function edit(string $id)
     {
-        $tasks = session()->get('tasks', []);
+    $task = Task::findOrFail($id);
 
-        return view('tasks.edit', [
-            'task' => $tasks[$id],
-            'id' => $id
-        ]);
+    return view('tasks.edit', compact('task'));
     }
 
     public function update(Request $request, string $id)
     {
-        $tasks = session()->get('tasks', []);
+    $task = Task::findOrFail($id);
 
-        $tasks[$id] = $request->task;
+    $task->update([
+        'title' => $request->task,
+    ]);
 
-        session()->put('tasks', $tasks);
-
-        return redirect()->route('tasks.index');
+    return redirect()->route('tasks.index');
     }
 
     public function destroy(string $id)
     {
-        $tasks = session()->get('tasks', []);
+    $task = Task::findOrFail($id);
 
-        unset($tasks[$id]);
+    $task->delete();
 
-        session()->put('tasks', array_values($tasks));
-
-        return redirect()->route('tasks.index');
+    return redirect()->route('tasks.index');
     }
 }
