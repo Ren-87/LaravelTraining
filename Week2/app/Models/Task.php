@@ -10,10 +10,15 @@ class Task extends Model
     use HasFactory;
 
     protected $fillable = [
-        'user_id',
-        'category_id',
-        'title',
-        'completed',
+    'user_id',
+    'category_id',
+    'title',
+    'image',
+    'completed',
+    ];
+
+    protected $casts = [
+        'completed' => 'boolean',
     ];
 
     public function user()

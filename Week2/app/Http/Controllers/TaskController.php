@@ -2,66 +2,94 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StoreTaskRequest;
 use App\Models\Task;
-use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
 
 class TaskController extends Controller
 {
     public function index()
     {
-    $tasks = Task::all();
+        $tasks = Task::all();
 
-    return view('tasks.index', compact('tasks'));
+        return view('tasks.index', compact('tasks'));
     }
 
     public function create()
     {
         return view('tasks.create');
     }
-    
-    public function store(Request $request)
-    {
-    Task::create([
-        'user_id' => 1,
-        'category_id' => 1,
-        'title' => $request->task,
-        'completed' => false,
-    ]);
 
-    return redirect()->route('tasks.index');
+    public function store(StoreTaskRequest $request)
+    {
+        $imagePath = null;
+
+        if ($request->hasFile('image')) {
+            $imagePath = $request->file('image')->store('tasks', 'public');
+        }
+
+        Task::create([
+            'user_id' => Auth::id(),
+            'category_id' => 1,
+            'title' => $request->validated()['title'],
+            'image' => $imagePath,
+            'completed' => false,
+        ]);
+
+        return redirect()->route('tasks.index');
     }
 
     public function show(string $id)
     {
-    $task = Task::findOrFail($id);
+        $task = Task::findOrFail($id);
 
-    return view('tasks.show', compact('task'));
+        return view('tasks.show', compact('task'));
     }
 
     public function edit(string $id)
     {
-    $task = Task::findOrFail($id);
+        $task = Task::findOrFail($id);
 
-    return view('tasks.edit', compact('task'));
+        $this->authorize('update', $task);
+
+        return view('tasks.edit', compact('task'));
     }
 
-    public function update(Request $request, string $id)
+    public function update(StoreTaskRequest $request, string $id)
     {
-    $task = Task::findOrFail($id);
+        $task = Task::findOrFail($id);
 
-    $task->update([
-        'title' => $request->task,
-    ]);
+        $this->authorize('update', $task);
 
-    return redirect()->route('tasks.index');
+        if ($request->hasFile('image')) {
+
+            if ($task->image) {
+                Storage::disk('public')->delete($task->image);
+            }
+
+            $task->image = $request->file('image')->store('tasks', 'public');
+        }
+
+        $task->title = $request->validated()['title'];
+
+        $task->save();
+
+        return redirect()->route('tasks.index');
     }
 
     public function destroy(string $id)
     {
-    $task = Task::findOrFail($id);
+        $task = Task::findOrFail($id);
 
-    $task->delete();
+        $this->authorize('delete', $task);
 
-    return redirect()->route('tasks.index');
+        if ($task->image) {
+            Storage::disk('public')->delete($task->image);
+        }
+
+        $task->delete();
+
+        return redirect()->route('tasks.index');
     }
 }

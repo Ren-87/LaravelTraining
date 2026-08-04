@@ -12,7 +12,11 @@
     @csrf
     @method('PUT')
 
-    <input type="text" name="task" value="{{ $task->title }}" required>
+    <input type="text" name="title" value="{{ old('title', $task->title) }}" required>
+
+    @error('title')
+        <p style="color:red">{{ $message }}</p>
+    @enderror
 
     <button type="submit">Update</button>
 

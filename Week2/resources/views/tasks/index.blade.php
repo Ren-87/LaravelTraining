@@ -18,19 +18,35 @@
 
 <li>
 
-{{ $task->title }}
+<strong>{{ $task->title }}</strong>
+
+<br>
+
+@if($task->image)
+    <img src="{{ asset('storage/' . $task->image) }}"
+         width="150"
+         alt="Task Image">
+    <br>
+@endif
 
 <a href="{{ route('tasks.show', $task->id) }}">Show</a>
 
 <a href="{{ route('tasks.edit', $task->id) }}">Edit</a>
 
-<form action="{{ route('tasks.destroy', $task->id) }}" method="POST" style="display:inline;">
-@csrf
-@method('DELETE')
-<button type="submit">Delete</button>
+<form action="{{ route('tasks.destroy', $task->id) }}"
+      method="POST"
+      style="display:inline;">
+
+    @csrf
+    @method('DELETE')
+
+    <button type="submit">Delete</button>
+
 </form>
 
 </li>
+
+<hr>
 
 @endforeach
 </ul>
