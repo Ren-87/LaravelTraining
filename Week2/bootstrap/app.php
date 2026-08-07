@@ -14,12 +14,9 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
 
-        $middleware->alias([
-            'request.logger' => \App\Http\Middleware\RequestLogger::class,
-        ]);
-
-        $middleware->throttleApi();
-
+    $middleware->alias([
+        'request.logger' => \App\Http\Middleware\RequestLogger::class,
+    ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
 

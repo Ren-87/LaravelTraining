@@ -6,10 +6,12 @@ use Illuminate\Support\Facades\Route;
 
 Route::post('/login', [AuthController::class, 'login']);
 
-Route::middleware('auth:sanctum')->group(function () {
+Route::middleware(['auth:sanctum'])->group(function () {
 
     Route::get('/user', [AuthController::class, 'user']);
 
-    Route::apiResource('products', ProductController::class);
+    Route::middleware('throttle:api')->group(function () {
+        Route::apiResource('products', ProductController::class);
+    });
 
 });
