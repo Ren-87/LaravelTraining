@@ -43,9 +43,13 @@ class ProductController extends Controller
      */
     public function show(string $id)
     {
-        $product = Product::with('category')->findOrFail($id);
+    $product = Product::with('category')->find($id);
 
-        return new ProductResource($product);
+    if (! $product) {
+        throw new \App\Exceptions\ApiException('Product not found');
+    }
+
+    return new ProductResource($product);
     }
 
     /**
