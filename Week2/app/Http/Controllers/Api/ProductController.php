@@ -20,6 +20,11 @@ class ProductController extends Controller
         $query->where('category_id', $request->category_id);
     }
 
+    $sortBy = $request->get('sort_by', 'id');
+    $sortOrder = $request->get('sort_order', 'asc');
+
+    $query->orderBy($sortBy, $sortOrder);
+
     $products = $query->paginate(10);
 
     return ProductResource::collection($products);
