@@ -14,20 +14,33 @@ class ProductController extends Controller
      */
     public function index(Request $request)
     {
-    $query = Product::with('category');
+        $query = Product::with('category');
 
-    if ($request->filled('category_id')) {
-        $query->where('category_id', $request->category_id);
-    }
+        // Filter by category
+        if ($request->filled('category_id')) {
+            $query->where('category_id', $request->category_id);
+        }
 
-    $sortBy = $request->get('sort_by', 'id');
-    $sortOrder = $request->get('sort_order', 'asc');
+        // Filter by minimum price
+        if ($request->filled('min_price')) {
+            $query->where('price', '>=', $request->min_price);
+        }
 
-    $query->orderBy($sortBy, $sortOrder);
+        // Filter by maximum price
+        if ($request->filled('max_price')) {
+            $query->where('price', '<=', $request->max_price);
+        }
 
-    $products = $query->paginate(10);
+        // Sorting
+        $sortBy = $request->get('sort_by', 'id');
+        $sortOrder = $request->get('sort_order', 'asc');
 
-    return ProductResource::collection($products);
+        $query->orderBy($sortBy, $sortOrder);
+
+        // Pagination
+        $products = $query->paginate(10);
+
+        return ProductResource::collection($products);
     }
 
     /**
@@ -43,13 +56,13 @@ class ProductController extends Controller
      */
     public function show(string $id)
     {
-    $product = Product::with('category')->find($id);
+        $product = Product::with('category')->find($id);
 
-    if (! $product) {
-        throw new \App\Exceptions\ApiException('Product not found');
-    }
+        if (! $product) {
+            throw new \App\Exceptions\ApiException('Product not found');
+        }
 
-    return new ProductResource($product);
+        return new ProductResource($product);
     }
 
     /**

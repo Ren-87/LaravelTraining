@@ -22,7 +22,7 @@
           }
         },
         "url": {
-          "raw": "http://127.0.0.1:8000/api/login",
+          "raw": "http://127.0.0.1:8000/api/v1/login",
           "protocol": "http",
           "host": [
             "127",
@@ -33,6 +33,7 @@
           "port": "8000",
           "path": [
             "api",
+            "v1",
             "login"
           ]
         }
@@ -55,7 +56,7 @@
         "method": "GET",
         "header": [],
         "url": {
-          "raw": "http://127.0.0.1:8000/api/products",
+          "raw": "http://127.0.0.1:8000/api/v1/products",
           "protocol": "http",
           "host": [
             "127",
@@ -66,6 +67,7 @@
           "port": "8000",
           "path": [
             "api",
+            "v1",
             "products"
           ]
         }
@@ -88,7 +90,7 @@
         "method": "GET",
         "header": [],
         "url": {
-          "raw": "http://127.0.0.1:8000/api/products?category_id=1",
+          "raw": "http://127.0.0.1:8000/api/v1/products?category_id=1",
           "protocol": "http",
           "host": [
             "127",
@@ -99,6 +101,7 @@
           "port": "8000",
           "path": [
             "api",
+            "v1",
             "products"
           ],
           "query": [
@@ -127,7 +130,7 @@
         "method": "GET",
         "header": [],
         "url": {
-          "raw": "http://127.0.0.1:8000/api/products?sort_by=price&sort_order=desc",
+          "raw": "http://127.0.0.1:8000/api/v1/products?sort_by=price&sort_order=desc",
           "protocol": "http",
           "host": [
             "127",
@@ -138,6 +141,7 @@
           "port": "8000",
           "path": [
             "api",
+            "v1",
             "products"
           ],
           "query": [
@@ -170,7 +174,7 @@
         "method": "GET",
         "header": [],
         "url": {
-          "raw": "http://127.0.0.1:8000/api/products/9999",
+          "raw": "http://127.0.0.1:8000/api/v1/products/9999",
           "protocol": "http",
           "host": [
             "127",
@@ -181,8 +185,53 @@
           "port": "8000",
           "path": [
             "api",
+            "v1",
             "products",
             "9999"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Filter by Price",
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "2|aGF9KbOwDwfzfijbPgHWqMefP861ZEd8RC5q5Dz27aee097f",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://127.0.0.1:8000/api/v1/products?min_price=2000&max_price=4000",
+          "protocol": "http",
+          "host": [
+            "127",
+            "0",
+            "0",
+            "1"
+          ],
+          "port": "8000",
+          "path": [
+            "api",
+            "v1",
+            "products"
+          ],
+          "query": [
+            {
+              "key": "min_price",
+              "value": "2000"
+            },
+            {
+              "key": "max_price",
+              "value": "4000"
+            }
           ]
         }
       },
