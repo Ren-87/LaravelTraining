@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\ProductResource;
 use App\Models\Product;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Http;
 
 class ProductController extends Controller
 {
@@ -79,5 +80,30 @@ class ProductController extends Controller
     public function destroy(string $id)
     {
         //
+    }
+    public function externalProducts()
+    {
+    $response = Http::timeout(10)
+        ->get('https://fakestoreapi.com/products');
+
+    if ($response->successful()) {
+        return response()->json($response->json());
+    }
+
+    if ($response->status() === 404) {
+        return response()->json([
+            'message' => 'External API not found'
+        ], 404);
+    }
+
+    if ($response->serverError()) {
+        return response()->json([
+            'message' => 'External server error'
+        ], 500);
+    }
+
+    return response()->json([
+        'message' => 'Request failed'
+    ], $response->status());
     }
 }
