@@ -12,6 +12,10 @@ class SyncProductsJob implements ShouldQueue
 {
     use Queueable;
 
+    public $tries = 3;
+
+    public $backoff = 10;
+
     /**
      * Execute the job.
      */
@@ -27,7 +31,9 @@ class SyncProductsJob implements ShouldQueue
                 'status' => $response->status(),
             ]);
 
-            return;
+            throw new \Exception(
+                'External API request failed with status: ' . $response->status()
+            );
         }
 
         $products = $response->json();
