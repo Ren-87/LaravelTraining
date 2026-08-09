@@ -43,6 +43,7 @@ class SyncProductsJob implements ShouldQueue
 
         foreach ($products as $item) {
 
+            // Validate required fields
             if (
                 ! isset($item['id']) ||
                 ! isset($item['title']) ||

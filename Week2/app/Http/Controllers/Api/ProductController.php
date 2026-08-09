@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\ProductResource;
 use App\Models\Product;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 
@@ -81,29 +82,49 @@ class ProductController extends Controller
     {
         //
     }
+
+    /**
+     * Fetch products from an external API.
+     */
     public function externalProducts()
     {
-    $response = Http::timeout(10)
-        ->get('https://fakestoreapi.com/products');
+        try {
+            $response = Http::timeout(5)
+                ->get('https://fakestoreapi.com/products');
 
-    if ($response->successful()) {
-        return response()->json($response->json());
-    }
+            // 200 - Successful response
+            if ($response->successful()) {
+                return response()->json([
+                    'message' => 'Products fetched successfully',
+                    'data' => $response->json(),
+                ], 200);
+            }
 
-    if ($response->status() === 404) {
-        return response()->json([
-            'message' => 'External API not found'
-        ], 404);
-    }
+            // 404 - Not found
+            if ($response->status() === 404) {
+                return response()->json([
+                    'message' => 'External API not found',
+                ], 404);
+            }
 
-    if ($response->serverError()) {
-        return response()->json([
-            'message' => 'External server error'
-        ], 500);
-    }
+            // 500, 502, 503, etc. - Server error
+            if ($response->serverError()) {
+                return response()->json([
+                    'message' => 'External server error',
+                ], 502);
+            }
 
-    return response()->json([
-        'message' => 'Request failed'
-    ], $response->status());
+            // Other errors
+            return response()->json([
+                'message' => 'External API request failed',
+                'status' => $response->status(),
+            ], $response->status());
+
+        } catch (ConnectionException $e) {
+            // Timeout or connection failure
+            return response()->json([
+                'message' => 'External API request timed out or connection failed',
+            ], 504);
+        }
     }
 }
