@@ -50,7 +50,16 @@ class ProductController extends Controller
      */
     public function store(Request $request)
     {
-        //
+    $validated = $request->validate([
+        'category_id' => ['required', 'exists:categories,id'],
+        'name' => ['required', 'string', 'max:255'],
+        'description' => ['required', 'string'],
+        'price' => ['required', 'numeric', 'min:0'],
+    ]);
+
+    $product = Product::create($validated);
+
+    return new ProductResource($product);
     }
 
     /**
@@ -61,8 +70,10 @@ class ProductController extends Controller
         $product = Product::with('category')->find($id);
 
         if (! $product) {
-            throw new \App\Exceptions\ApiException('Product not found');
-        }
+            return response()->json([
+                'message' => 'Product not found',
+                ], 404);
+                }
 
         return new ProductResource($product);
     }
@@ -72,7 +83,22 @@ class ProductController extends Controller
      */
     public function update(Request $request, string $id)
     {
-        //
+    $product = Product::find($id);
+
+    if (! $product) {
+        throw new \App\Exceptions\ApiException('Product not found');
+    }
+
+    $validated = $request->validate([
+        'category_id' => ['sometimes', 'exists:categories,id'],
+        'name' => ['sometimes', 'string', 'max:255'],
+        'description' => ['sometimes', 'string'],
+        'price' => ['sometimes', 'numeric', 'min:0'],
+    ]);
+
+    $product->update($validated);
+
+    return new ProductResource($product->fresh());
     }
 
     /**
@@ -80,7 +106,17 @@ class ProductController extends Controller
      */
     public function destroy(string $id)
     {
-        //
+    $product = Product::find($id);
+
+    if (! $product) {
+        throw new \App\Exceptions\ApiException('Product not found');
+    }
+
+    $product->delete();
+
+    return response()->json([
+        'message' => 'Product deleted successfully',
+    ]);
     }
 
     /**
