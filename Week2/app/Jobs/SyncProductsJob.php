@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Models\Product;
+use App\Services\ProductSanitizer;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Http;
@@ -19,7 +20,7 @@ class SyncProductsJob implements ShouldQueue
     /**
      * Execute the job.
      */
-    public function handle(): void
+    public function handle(ProductSanitizer $sanitizer): void
     {
         Log::info('SyncProductsJob started');
 
@@ -42,15 +43,9 @@ class SyncProductsJob implements ShouldQueue
         $skipped = 0;
 
         foreach ($products as $item) {
+            $product = $sanitizer->sanitize($item);
 
-            // Validate required fields
-            if (
-                ! isset($item['id']) ||
-                ! isset($item['title']) ||
-                ! isset($item['description']) ||
-                ! isset($item['price']) ||
-                ! is_numeric($item['price'])
-            ) {
+            if ($product === null) {
                 $skipped++;
 
                 Log::warning('Skipped malformed product record', [
@@ -62,11 +57,11 @@ class SyncProductsJob implements ShouldQueue
 
             try {
                 Product::updateOrCreate(
-                    ['id' => $item['id']],
+                    ['id' => $product['id']],
                     [
-                        'name' => $item['title'],
-                        'description' => $item['description'],
-                        'price' => (float) $item['price'],
+                        'name' => $product['name'],
+                        'description' => $product['description'],
+                        'price' => $product['price'],
                         'category_id' => 1,
                     ]
                 );
@@ -77,7 +72,7 @@ class SyncProductsJob implements ShouldQueue
                 $skipped++;
 
                 Log::error('Failed to sync product', [
-                    'product_id' => $item['id'] ?? null,
+                    'product_id' => $product['id'] ?? null,
                     'error' => $e->getMessage(),
                 ]);
 
