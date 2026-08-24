@@ -22,14 +22,19 @@ class SyncProductsJob implements ShouldQueue
      */
     public function handle(ProductSanitizer $sanitizer): void
     {
-        Log::info('SyncProductsJob started');
+        $log = Log::channel('sync');
+
+        $log->info('SyncProductsJob started', [
+            'job' => self::class,
+        ]);
 
         $response = Http::timeout(10)
             ->get('https://fakestoreapi.com/products');
 
         if (! $response->successful()) {
-            Log::error('Product sync API request failed', [
+            $log->error('Product sync API request failed', [
                 'status' => $response->status(),
+                'job' => self::class,
             ]);
 
             throw new \Exception(
@@ -48,8 +53,9 @@ class SyncProductsJob implements ShouldQueue
             if ($product === null) {
                 $skipped++;
 
-                Log::warning('Skipped malformed product record', [
+                $log->warning('Skipped malformed product record', [
                     'product' => $item,
+                    'reason' => 'Invalid or missing required fields',
                 ]);
 
                 continue;
@@ -68,10 +74,16 @@ class SyncProductsJob implements ShouldQueue
 
                 $synced++;
 
+                $log->info('Product synced successfully', [
+                    'product_id' => $product['id'],
+                    'name' => $product['name'],
+                    'price' => $product['price'],
+                ]);
+
             } catch (\Throwable $e) {
                 $skipped++;
 
-                Log::error('Failed to sync product', [
+                $log->error('Failed to sync product', [
                     'product_id' => $product['id'] ?? null,
                     'error' => $e->getMessage(),
                 ]);
@@ -80,9 +92,10 @@ class SyncProductsJob implements ShouldQueue
             }
         }
 
-        Log::info('SyncProductsJob completed', [
+        $log->info('SyncProductsJob completed', [
             'synced' => $synced,
             'skipped' => $skipped,
+            'total' => count($products),
         ]);
     }
 }
