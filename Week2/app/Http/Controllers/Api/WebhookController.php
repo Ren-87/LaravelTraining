@@ -13,6 +13,28 @@ class WebhookController extends Controller
      */
     public function orderStatus(Request $request)
     {
+        $signature = $request->header('X-Webhook-Signature');
+
+        if (! $signature) {
+            return response()->json([
+                'message' => 'Missing webhook signature',
+            ], 401);
+        }
+
+        $secret = config('app.webhook_secret');
+
+        $expectedSignature = hash_hmac(
+            'sha256',
+            $request->getContent(),
+            $secret
+        );
+
+        if (! hash_equals($expectedSignature, $signature)) {
+            return response()->json([
+                'message' => 'Invalid webhook signature',
+            ], 401);
+        }
+
         $validated = $request->validate([
             'order_id' => ['required', 'string'],
             'status' => ['required', 'string'],
