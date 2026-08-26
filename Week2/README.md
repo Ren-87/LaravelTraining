@@ -1,58 +1,282 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Multi-Channel Catalog Sync
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+A Laravel-based catalog synchronization system that sends products to two independent mock channel APIs.
 
-## About Laravel
+The project demonstrates how a delivery-platform-style integration can synchronize a product catalog across multiple external channels while keeping failures isolated between channels.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Project Overview
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+The system synchronizes products from the Laravel product catalog to two mock external channels:
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+- Channel A
+- Channel B
 
-## Learning Laravel
+Each channel has a different JSON response format.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+The synchronization process uses Laravel Queue Jobs so that each channel can operate independently.
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## Architecture
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+The synchronization flow is:
 
-## Agentic Development
+```text
+Product Catalog
+       |
+       v
+SyncCatalogJob
+       |
+       +--------------------+
+       |                    |
+       v                    v
+SyncChannelAJob       SyncChannelBJob
+       |                    |
+       v                    v
+   Channel A API        Channel B API
+       |                    |
+       +---------+----------+
+                 |
+                 v
+          Sync Status DB
+                 |
+                 v
+        Blade Dashboard
+````
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+## Main Components
 
-```bash
-composer require laravel/boost --dev
+### SyncCatalogJob
 
-php artisan boost:install
+The main orchestration job.
+
+It retrieves all products and dispatches:
+
+* `SyncChannelAJob`
+* `SyncChannelBJob`
+
+for every product.
+
+This keeps the channel synchronization processes independent.
+
+### SyncChannelAJob
+
+Sends a product to Channel A.
+
+Channel A returns data using this structure:
+
+```json
+{
+    "success": true,
+    "channel": "Channel A",
+    "data": {
+        "product_name": "Product Name",
+        "product_price": 100
+    }
+}
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+### SyncChannelBJob
 
-## Contributing
+Sends a product to Channel B.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Channel B uses a different response structure:
 
-## Code of Conduct
+```json
+{
+    "status": "accepted",
+    "platform": "Channel B",
+    "product": {
+        "title": "Product Name",
+        "price": 100,
+        "available": true
+    }
+}
+```
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Failure Isolation
 
-## Security Vulnerabilities
+Each channel has its own synchronization Job.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+If Channel A fails, Channel B can continue synchronizing independently.
 
-## License
+Example:
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+```text
+Product
+   |
+   +----> Channel A ❌
+   |
+   +----> Channel B ✅
+```
+
+This prevents a failure in one external channel from stopping synchronization with the other channel.
+
+## Retry Logic
+
+The channel Jobs use Laravel queue retry functionality.
+
+Configuration:
+
+* Attempts: 3
+* Backoff: 10 seconds
+* Backoff: 20 seconds
+* Backoff: 40 seconds
+
+This provides exponential-style backoff for transient failures.
+
+## Structured Logging
+
+Synchronization events are written to the dedicated `sync` log channel.
+
+The system records:
+
+* Product ID
+* Channel
+* Successful synchronization
+* Failed synchronization
+* HTTP status
+* Error messages
+* Job start and completion
+
+Example:
+
+```text
+Channel A sync successful
+product_id: 1
+channel: A
+```
+
+## Sync Status Tracking
+
+Synchronization status is stored in the `sync_statuses` database table.
+
+Each record contains:
+
+* Product
+* Channel
+* Status
+* Message
+* Last synchronization time
+
+Supported statuses:
+
+* `syncing`
+* `success`
+* `failed`
+
+The `SyncStatus` model provides the relationship between a synchronization record and its product.
+
+## Dashboard
+
+The project includes a Blade dashboard available at:
+
+```text
+/sync-dashboard
+```
+
+The dashboard displays:
+
+* Total synchronization records
+* Successful synchronizations
+* Failed synchronizations
+* Currently syncing products
+* Product name
+* Channel
+* Synchronization status
+* Status message
+* Last synchronization time
+
+The dashboard automatically refreshes every 5 seconds to display updated synchronization information from the database.
+
+## Testing
+
+The project contains automated tests covering the synchronization system and dashboard.
+
+The Capstone-specific tests cover:
+
+* Channel failure isolation
+* Retry configuration
+* Exponential backoff
+* Structured logging
+* Database synchronization status
+* Channel A synchronization
+* Channel B synchronization
+* Catalog synchronization
+* Dashboard status display
+* Dashboard empty state
+* Dashboard syncing state
+* Multiple products on the dashboard
+
+The latest full test run:
+
+```text
+55 passed
+127 assertions
+```
+
+## Technology Stack
+
+* Laravel
+* PHP
+* Laravel Queue
+* Laravel Eloquent
+* Blade
+* SQLite for testing
+* Laravel HTTP Client
+* Pest testing
+* Git
+* GitHub
+
+## Key Design Decisions
+
+### Independent Channel Jobs
+
+Each external channel has its own Job instead of combining both channels into one Job.
+
+This makes failure isolation easier and allows each channel to be retried independently.
+
+### Catalog Orchestration
+
+`SyncCatalogJob` is responsible only for coordinating the synchronization process.
+
+The actual communication with each channel remains inside its dedicated Job.
+
+### Database Status Tracking
+
+Synchronization results are stored in the database instead of relying only on log files.
+
+This allows the dashboard to display the current synchronization state.
+
+### Mock Channel APIs
+
+Two local mock APIs were created to simulate external platforms with different response formats.
+
+This allows the integration logic to be tested without depending on real external services.
+
+## Next Steps
+
+Possible improvements for a production-ready implementation include:
+
+1. Add authentication and authorization to the synchronization dashboard.
+2. Add manual "Sync Now" functionality.
+3. Add filtering by channel, status, and product.
+4. Add pagination for large product catalogs.
+5. Add more detailed failure history and retry information.
+6. Add Laravel Horizon for queue monitoring.
+7. Replace the mock channel APIs with real external integrations.
+8. Add monitoring and alerting for repeated synchronization failures.
+9. Improve the dashboard with real-time broadcasting instead of periodic page refreshes.
+
+## Project Status
+
+The Week 8 Capstone implementation currently includes:
+
+* Two mock channel APIs
+* Independent channel synchronization Jobs
+* Catalog synchronization orchestration
+* Failure isolation
+* Retry and exponential backoff
+* Structured synchronization logging
+* Database synchronization status tracking
+* Blade synchronization dashboard
+* Automated tests
+* Git version control
