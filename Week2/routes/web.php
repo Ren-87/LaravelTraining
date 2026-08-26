@@ -22,3 +22,8 @@ Route::middleware('auth')->group(function () {
 });
 
 require __DIR__.'/auth.php';
+
+use App\Http\Controllers\SyncDashboardController;
+
+Route::get('/sync-dashboard', [SyncDashboardController::class, 'index'])
+    ->name('sync.dashboard');
